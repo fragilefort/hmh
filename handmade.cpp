@@ -51,15 +51,19 @@ int main(int agrc, char * argv[]) {
 
             switch(event.type)
             {
-                case ClientMessage:
-                    if ((Atom) event.xclient.data.l[0] == wmDELETE)
-                    {
-                        is_running = 0;
-                    }
-                    break;
+            case ClientMessage:
+            {
+                printf("ClientMessage, data.l[0] = %lu\n", (unsigned long)event.xclient.data.l[0]);
+
+                if ((Atom)event.xclient.data.l[0] == wmDELETE)
+                {
+                    is_running = 0;
+                }
+            } break;
                 case KeyPress:
-                    fprintf(stdout, "Key is %u\n", event.xkey.keycode);
-                    break;
+                    {
+                        fprintf(stdout, "Key is %u\n", event.xkey.keycode);
+                    } break;
             }
         }
         // Game update goes here
