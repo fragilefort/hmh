@@ -1,34 +1,85 @@
 #include <X11/Xlib.h>
 #include <stdio.h>
 #include <sys/mman.h>
+#include <errno.h>
+#include <string.h>
 
 #define internal static
 #define local_persist static 
 #define global_variable static
 
+
+struct BackBuffer {
+    void *Address;
+    int Width;
+    int Height;
+    size_t Size;
+};
+
 global_variable int is_running = 1;
+global_variable int BytesPerPixel = 4;
+global_variable BackBuffer GlobalBackBuffer;
 
 internal void
-XUpdateBackBuffer(int Width, int Height)
+XUpdateBackBuffer(int Width, int Height, BackBuffer *Buffer)
 {
+    if (Height == Buffer->Height && Width == Buffer->Width) 
+    {
+        return;
+    }
 
-    int BytesPerPixel = 4;
-    int MmapMemorySize = (Width*Height) * BytesPerPixel;
-    mmap(
+
+    if (Buffer->Address) 
+    {
+       if (munmap(Buffer->Address, Buffer->Size) == -1)
+       {
+           perror("munamp");
+           return;
+       }
+
+        Buffer->Address = NULL;
+        Buffer->Width   = 0;
+        Buffer->Height  = 0;
+        Buffer->Size    = 0;
+
+    }
+
+    if (Width == 0 || Height == 0) 
+    {
+        // unmapped but not mapped again
+        return;
+    }
+
+    size_t NewSize = (Width * Height) * BytesPerPixel;
+
+
+    void *NewAdress = mmap(
         NULL,
-        MmapMemorySize,
+        NewSize,
         PROT_READ | PROT_WRITE,
-        MAP_ANON,
+        MAP_PRIVATE | MAP_ANONYMOUS,
         -1,
-        0,
+        0
     );
+
+    // invalidate BackBuffer so it will not get unmapped
+    if (NewAddress == MAP_FAILED) 
+    {
+        perror("mmap");
+        return;
+    }
+
+    Buffer->Address = NewAddress;
+    Buffer->Width   = Width;
+    Buffer->Height  = Height;
+    Buffer->Size    = NewSize;
 }
 
 internal void 
 X11UpdateWindow(Window window, int X, int Y, int Width, int Height)
 {
 
-};
+}
 
 int main(int agrc, char * argv[]) {
 
@@ -111,7 +162,7 @@ int main(int agrc, char * argv[]) {
                            window, 
                            event.xexpose.x, event.xexpose.y,
                            event.xexpose.width, event.xexpose.height
-                    )
+                    );
                 } break;
 
             }
