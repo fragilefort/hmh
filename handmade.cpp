@@ -115,6 +115,7 @@ X11UpdateWindow(X11Window *Win, BackBuffer* Buffer)
     if (!Image) 
     {
         fprintf(stderr, "ERROR: XCreateImage failed (returned NULL)\n");
+        return;
     }
 
     XPutImage(
@@ -131,6 +132,30 @@ X11UpdateWindow(X11Window *Win, BackBuffer* Buffer)
     // We free the pixels memory in updatebackbuffer
     Image->data = NULL;
     XDestroyImage(Image);
+}
+
+internal void
+RenderWeirdGradient(BackBuffer *Buffer, int XOffset, int YOffset)
+{
+
+    uint8_t *Row = (uint8_t *)Buffer->Address;
+    for(int Y = 0;
+        Y < Buffer->Height;
+        ++Y)
+    {
+        uint32_t *Pixel = (uint32_t *)Row;
+        for(int X = 0;
+            X < Buffer->Width;
+            ++X)
+        {
+            uint8_t Blue = (X + XOffset);
+            uint8_t Green = (Y + YOffset);
+
+            *Pixel++ = ((Green << 8) | Blue);
+        }
+
+        Row += Buffer->Pitch;
+    }
 }
 
 
@@ -187,6 +212,8 @@ int main(int agrc, char * argv[]) {
     );
 
     XMapWindow(MainWindow.display, MainWindow.window);
+    int XOffset = 0;
+    int YOffset = 0;
 
     while(is_running) 
     {
@@ -234,36 +261,14 @@ int main(int agrc, char * argv[]) {
 
             }
         }
-        uint8_t *Row = (uint8_t *)GlobalBackBuffer.Address;
-        for(int Y = 0;
-            Y < GlobalBackBuffer.Height;
-            ++Y)
-        {
-            uint8_t *Pixel = (uint8_t *)Row;
-            for(int X = 0;
-                X < GlobalBackBuffer.Width;
-                ++X)
-            {
 
-                // This is BLUE
-                *Pixel = (uint8_t)X;
-                ++Pixel;
-
-                *Pixel = (uint8_t)Y;
-                ++Pixel;
-
-                *Pixel = 0;
-                ++Pixel;
-
-                *Pixel = 0;
-                ++Pixel;
-            }
-
-            Row += GlobalBackBuffer.Pitch;
-        }
+        RenderWeirdGradient(&GlobalBackBuffer, XOffset, YOffset);
 
         X11UpdateWindow(&MainWindow, &GlobalBackBuffer);
         XSync(display, False);
+
+        YOffset +=2;
+        ++XOffset;
     }
 
     XCloseDisplay(display);
